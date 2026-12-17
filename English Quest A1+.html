@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Quest A1+ — Интерактивный тренажер</title>
+    <!-- Подключение Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Подключение шрифта Inter и Fredoka для акцентов -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Иконки Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Библиотека для конфетти -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    },
+                    animation: {
+                        'pop': 'pop 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
+                        'shake': 'shake 0.4s ease-in-out',
+                    },
+                    keyframes: {
+                        pop: {
+                            '0%': { transform: 'scale(0.9)', opacity: '0.7' },
+                            '100%': { transform: 'scale(1)', opacity: '1' },
+                        },
+                        shake: {
+                            '0%, 100%': { transform: 'translateX(0)' },
+                            '20%, 60%': { transform: 'translateX(-6px)' },
+                            '40%, 80%': { transform: 'translateX(6px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Плавные переходы и стиль плиток */
+        .word-tile {
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
+        }
+        .word-tile:hover {
+            transform: translateY(-2px);
+        }
+        .word-tile:active {
+            transform: translateY(1px) scale(0.97);
+        }
+        .word-tile.dragging {
+            opacity: 0.4;
+            transform: scale(0.95);
+        }
+        .drop-zone-active {
+            border-color: #6366f1 !important;
+            background-color: rgba(99, 102, 241, 0.08) !important;
+        }
+        /* Красивый скроллбар */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.6);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-300 font-sans antialiased">
+
+    <!-- Главный контейнер -->
+    <div class="max-w-4xl mx-auto px-4 py-6 sm:py-8">
+
+        <!-- Шапка приложения -->
+        <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30 shrink-0">
+                    <i data-lucide="gamepad-2" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight flex items-center gap-2">
+                        English Quest <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-300">A1+</span>
+                    </h1>
+                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Тренажер чанков и грамматики • Get Involved!</p>
+                </div>
+            </div>
+
+            <!-- Статистика и переключатель темы -->
+            <div class="flex items-center gap-2.5 flex-wrap">
+                <div class="flex items-center gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3.5 py-2 rounded-2xl shadow-sm">
+                    <i data-lucide="trophy" class="w-4 h-4 text-amber-500"></i>
+                    <span class="text-sm font-bold" id="total-score">0</span>
+                    <span class="text-xs text-slate-400">/ <span id="max-score">16</span></span>
+                </div>
+                <div class="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3.5 py-2 rounded-2xl shadow-sm" title="Серия правильных ответов">
+                    <i data-lucide="flame" class="w-4 h-4 text-orange-500"></i>
+                    <span class="text-sm font-bold" id="streak-count">0</span>
+                </div>
+                <button id="theme-toggle" class="p-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shadow-sm" aria-label="Сменить тему">
+                    <i data-lucide="moon" class="w-4 h-4 dark:hidden text-slate-600"></i>
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Общий прогресс-бар -->
+        <div class="mb-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm">
+            <div class="flex items-center justify-between text-xs font-semibold mb-2">
+                <span class="text-slate-600 dark:text-slate-400">Общий прогресс</span>
+                <span class="text-indigo-600 dark:text-indigo-400" id="progress-percent">0%</span>
+            </div>
+            <div class="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div id="progress-bar" class="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Вкладки режимов (Tabs) -->
+        <nav class="grid grid-cols-3 gap-2 sm:gap-3 mb-6 bg-slate-200/70 dark:bg-slate-900/90 p-1.5 rounded-2xl border border-slate-200/80 dark:border-slate-800" role="tablist">
+            <button data-tab="builder" class="tab-btn flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm">
+                <i data-lucide="puzzle" class="w-4 h-4"></i>
+                <span class="text-center leading-tight">Собери фразу</span>
+                <span class="hidden sm:inline-flex text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300" id="badge-builder">0/6</span>
+            </button>
+            <button data-tab="detective" class="tab-btn flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200">
+                <i data-lucide="bug" class="w-4 h-4"></i>
+                <span class="text-center leading-tight">Детектив багов</span>
+                <span class="hidden sm:inline-flex text-[10px] px-1.5 py-0.5 rounded-full bg-slate-300/60 dark:bg-slate-800 text-slate-600 dark:text-slate-400" id="badge-detective">0/6</span>
+            </button>
+            <button data-tab="quest" class="tab-btn flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200">
+                <i data-lucide="map" class="w-4 h-4"></i>
+                <span class="text-center leading-tight">Мини-квест</span>
+                <span class="hidden sm:inline-flex text-[10px] px-1.5 py-0.5 rounded-full bg-slate-300/60 dark:bg-slate-800 text-slate-600 dark:text-slate-400" id="badge-quest">0/4</span>
+            </button>
+        </nav>
+
+        <!-- Контейнер основного контента -->
+        <main>
+            <!-- ================= РЕЖИМ 1: СОБЕРИ ФРАЗУ ================= -->
+            <section id="panel-builder" class="tab-panel animate-pop">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-7 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h2 class="text-lg sm:text-xl font-bold flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+                                Собери фразу из кусочков
+                            </h2>
+                            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                                Перетаскивай плитки мышкой (drag-and-drop) или просто нажимай на них, чтобы собрать правильное предложение.
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-1.5 bg-indigo-50 dark:bg-indigo-950/60 px-3 py-1.5 rounded-xl border border-indigo-100 dark:border-indigo-900">
+                            <span class="text-xs font-semibold text-indigo-600 dark:text-indigo-300" id="builder-step-label">Фраза 1 из 6</span>
+                        </div>
+                    </div>
+
+                    <!-- Навигация по фразам (точки) -->
+                    <div class="flex items-center gap-2 mb-5 overflow-x-auto pb-1" id="builder-dots"></div>
+
+                    <!-- Подсказка на русском -->
+                    <div class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 rounded-2xl p-4 mb-5 flex items-start gap-3">
+                        <div class="p-2 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 shrink-0">
+                            <i data-lucide="message-square-quote" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-0.5">Переведи на английский:</p>
+                            <p class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100" id="builder-ru-prompt"></p>
+                        </div>
+                    </div>
+
+                    <!-- Зона сборки ответа (Drop Zone) -->
+                    <div class="mb-4">
+                        <p class="text-xs font-semibold text-slate-400 mb-2 flex items-center gap-1.5">
+                            <i data-lucide="arrow-down-circle" class="w-3.5 h-3.5"></i> Твой ответ:
+                        </p>
+                        <div id="builder-answer-zone" class="min-h-[76px] p-3.5 rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/50 flex flex-wrap gap-2 items-center transition-colors">
+                            <span id="builder-placeholder" class="text-xs sm:text-sm text-slate-400 italic select-none">Нажми на слова ниже или перетащи их сюда...</span>
+                        </div>
+                    </div>
+
+                    <!-- Банк перемешанных слов -->
+                    <div class="mb-5">
+                        <p class="text-xs font-semibold text-slate-400 mb-2">Доступные слова:</p>
+                        <div id="builder-word-bank" class="min-h-[64px] p-3.5 rounded-2xl bg-slate-100/80 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 flex flex-wrap gap-2 items-center"></div>
+                    </div>
+
+                    <!-- Обратная связь -->
+                    <div id="builder-feedback" class="hidden rounded-2xl p-4 mb-5 text-sm font-medium border transition-all"></div>
+
+                    <!-- Кнопки управления -->
+                    <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <button id="builder-check-btn" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-sm font-bold shadow-md shadow-indigo-500/20 flex items-center gap-2 transition-all">
+                                <i data-lucide="check-circle-2" class="w-4 h-4"></i> Проверить
+                            </button>
+                            <button id="builder-hint-btn" class="px-4 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/40 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-300 text-sm font-bold flex items-center gap-1.5 transition-all">
+                                <i data-lucide="lightbulb" class="w-4 h-4"></i> Подсказка
+                            </button>
+                            <button id="builder-reset-btn" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-sm font-bold flex items-center gap-1.5 transition-all">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Сбросить
+                            </button>
+                        </div>
+                        <button id="builder-next-btn" class="hidden px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold flex items-center gap-2 shadow-md shadow-emerald-500/20 transition-all">
+                            Далее <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= РЕЖИМ 2: ДЕТЕКТИВ БАГОВ ================= -->
+            <section id="panel-detective" class="tab-panel hidden animate-pop">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-7 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h2 class="text-lg sm:text-xl font-bold flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                                Детектив багов
+                            </h2>
+                            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                                В каждой фразе спрятана <strong>одна ошибка</strong>. Нажми на ошибочное слово (или впиши исправленное предложение ниже).
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-1.5 bg-rose-50 dark:bg-rose-950/60 px-3 py-1.5 rounded-xl border border-rose-100 dark:border-rose-900">
+                            <span class="text-xs font-semibold text-rose-600 dark:text-rose-300" id="detective-step-label">Кейс 1 из 6</span>
+                        </div>
+                    </div>
+
+                    <!-- Навигация по кейсам -->
+                    <div class="flex items-center gap-2 mb-5 overflow-x-auto pb-1" id="detective-dots"></div>
+
+                    <!-- Карточка с предложением для клика -->
+                    <div class="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl p-5 mb-5">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-1.5">
+                            <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5"></i> Нажми на слово/место с ошибкой или исправь в поле:
+                        </p>
+                        <div id="detective-sentence-words" class="flex flex-wrap gap-1.5 sm:gap-2 text-base sm:text-lg font-semibold leading-relaxed"></div>
+                    </div>
+
+                    <!-- Поле быстрого редактирования выбранного слова ИЛИ всего предложения -->
+                    <div class="mb-5 space-y-3">
+                        <div id="detective-selected-info" class="hidden text-xs font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 px-3 py-2 rounded-xl border border-indigo-100 dark:border-indigo-900 flex items-center justify-between">
+                            <span>Выбрано: <strong id="detective-selected-word" class="font-mono bg-white dark:bg-slate-800 px-1.5 py-0.5 rounded"></strong> — замени на правильный вариант:</span>
+                        </div>
+                        <div class="flex flex-col sm:flex-row gap-2.5">
+                            <input type="text" id="detective-input" placeholder="Впиши исправленное слово или целое предложение..." class="flex-1 px-4 py-3 rounded-xl bg-white dark:bg-slate-950 border-2 border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:outline-none text-sm sm:text-base font-medium transition-colors" autocomplete="off">
+                            <button id="detective-check-btn" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-sm font-bold shadow-md shadow-indigo-500/20 flex items-center justify-center gap-2 transition-all shrink-0">
+                                <i data-lucide="shield-check" class="w-4 h-4"></i> Проверить
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Обратная связь -->
+                    <div id="detective-feedback" class="hidden rounded-2xl p-4 mb-5 text-sm font-medium border transition-all"></div>
+
+                    <!-- Нижняя панель кнопок -->
+                    <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <div class="flex items-center gap-2">
+                            <button id="detective-hint-btn" class="px-4 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/40 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-300 text-sm font-bold flex items-center gap-1.5 transition-all">
+                                <i data-lucide="lightbulb" class="w-4 h-4"></i> Подсказка
+                            </button>
+                            <button id="detective-show-btn" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-sm font-bold flex items-center gap-1.5 transition-all">
+                                <i data-lucide="eye" class="w-4 h-4"></i> Показать ответ
+                            </button>
+                        </div>
+                        <button id="detective-next-btn" class="hidden px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold flex items-center gap-2 shadow-md shadow-emerald-500/20 transition-all">
+                            Следующий кейс <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= РЕЖИМ 3: МИНИ-КВЕСТ ================= -->
+            <section id="panel-quest" class="tab-panel hidden animate-pop">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-7 shadow-sm">
+                    <!-- Игровой экран квеста -->
+                    <div id="quest-game-view">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                            <div>
+                                <h2 class="text-lg sm:text-xl font-bold flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                                    Мини-квест: Выходной в городе
+                                </h2>
+                                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                                    Выбери лучший разговорный ответ (chunk) в каждой ситуации!
+                                </p>
+                            </div>
+                            <span class="text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-100 dark:border-emerald-900" id="quest-step-label">Шаг 1 из 4</span>
+                        </div>
+
+                        <!-- Сцена квеста -->
+                        <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-800 to-indigo-950 text-white p-5 sm:p-6 mb-5 shadow-md">
+                            <div class="absolute -right-6 -top-6 w-28 h-28 bg-indigo-500/20 rounded-full blur-2xl"></div>
+                            <div class="flex items-start gap-4 relative z-10">
+                                <div id="quest-emoji" class="text-4xl sm:text-5xl bg-white/10 p-3 rounded-2xl backdrop-blur-sm shrink-0"></div>
+                                <div>
+                                    <span class="inline-block text-[10px] font-bold uppercase tracking-widest text-indigo-300 mb-1" id="quest-location"></span>
+                                    <p class="text-sm sm:text-base font-medium leading-relaxed text-slate-100" id="quest-situation"></p>
+                                    <p id="quest-dialogue" class="hidden mt-2.5 text-sm sm:text-base font-bold text-amber-300 bg-black/25 inline-block px-3 py-1.5 rounded-xl border border-white/10"></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Варианты ответов A / B / C -->
+                        <div id="quest-options" class="grid gap-3 mb-5"></div>
+
+                        <!-- Реакция на ответ -->
+                        <div id="quest-feedback" class="hidden rounded-2xl p-4 mb-5 text-sm font-medium border transition-all"></div>
+
+                        <!-- Кнопка далее -->
+                        <div class="flex justify-end">
+                            <button id="quest-next-btn" class="hidden px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold flex items-center gap-2 shadow-md shadow-emerald-500/20 transition-all">
+                                Дальше <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Финальная карточка квеста -->
+                    <div id="quest-summary-view" class="hidden text-center py-6 px-2">
+                        <div class="text-6xl mb-3">🏆</div>
+                        <h3 class="text-2xl font-extrabold mb-2">Квест пройден!</h3>
+                        <p class="text-slate-500 dark:text-slate-400 text-sm sm:text-base mb-6 max-w-md mx-auto" id="quest-summary-text"></p>
+                        <div class="inline-flex items-center gap-3 bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 px-6 py-3 rounded-2xl mb-6">
+                            <span class="text-sm font-semibold text-indigo-700 dark:text-indigo-300">Твой результат в квесте:</span>
+                            <span class="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400" id="quest-final-score">0 / 4</span>
+                        </div>
+                        <div>
+                            <button id="quest-restart-btn" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-lg shadow-indigo-500/25 inline-flex items-center gap-2 transition-all">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Пройти еще раз
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Подвал с кнопкой полного сброса -->
+        <footer class="mt-8 text-center text-xs text-slate-400 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
+            <span>Сделано для практики английского по курсу Get Involved! A1+</span>
+            <button id="reset-all-btn" class="underline hover:text-slate-600 dark:hover:text-slate-200 transition-colors">Сбросить весь прогресс</button>
+        </footer>
+    </div>
+
+    <!-- Сообщение-уведомление (Toast вместо alert) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300 bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-3 rounded-2xl shadow-xl text-sm font-bold flex items-center gap-2">
+        <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+        <span id="toast-text"></span>
+    </div>
+
+    <script>
+        // ============================================================
+        // ДАННЫЕ УПРАЖНЕНИЙ
+        // ============================================================
+
+        // 1. Данные для "Собери фразу"
+        const builderData = [
+            {
+                id: 1,
+                ru: "Честно говоря, я не уверен(а).",
+                tokens: ["I'm", "not", "sure", ",", "to", "be", "honest", "."],
+                correct: "I'm not sure , to be honest .",
+                displayCorrect: "I'm not sure, to be honest.",
+                hint: "Начни с «I'm not sure», а потом добавь вводную фразу с «to be...»"
+            },
+            {
+                id: 2,
+                ru: "Чем ты хочешь заняться сегодня вечером?",
+                tokens: ["What", "do", "you", "fancy", "doing", "tonight", "?"],
+                correct: "What do you fancy doing tonight ?",
+                displayCorrect: "What do you fancy doing tonight?",
+                hint: "Используй разговорный вопрос «What do you fancy + глагол с -ing?»"
+            },
+            {
+                id: 3,
+                ru: "Подожди секунду, я ищу свои ключи.",
+                tokens: ["Hold", "on", "a", "second", ",", "I'm", "looking", "for", "my", "keys", "."],
+                correct: "Hold on a second , I'm looking for my keys .",
+                displayCorrect: "Hold on a second, I'm looking for my keys.",
+                hint: "Первая часть — просьба подождать («Hold on...»), вторая — в Present Continuous."
+            },
+            {
+                id: 4,
+                ru: "Это зависит от погоды.",
+                tokens: ["It", "depends", "on", "the", "weather", "."],
+                correct: "It depends on the weather .",
+                displayCorrect: "It depends on the weather.",
+                hint: "После «depends» всегда нужен предлог «on»."
+            },
+            {
+                id: 5,
+                ru: "Я в деле! Мне подходит / звучит здорово.",
+                tokens: ["Count", "me", "in", "!", "Sounds", "good", "to", "me", "."],
+                correct: "Count me in ! Sounds good to me .",
+                displayCorrect: "Count me in! Sounds good to me.",
+                hint: "Два коротких чанка подряд: сначала согласие «Count me in!», потом «Sounds...»."
+            },
+            {
+                id: 6,
+                ru: "Короче говоря, мы опоздали на автобус.",
+                tokens: ["To", "cut", "a", "long", "story", "short", ",", "we", "missed", "the", "bus", "."],
+                correct: "To cut a long story short , we missed the bus .",
+                displayCorrect: "To cut a long story short, we missed the bus.",
+                hint: "Начни с чанка «To cut a long story short,» и добавь действие в прошлом."
+            }
+        ];
+
+        // 2. Данные для "Детектив багов"
+        const detectiveData = [
+            {
+                id: 1,
+                words: ["She", "don't", "like", "pizza,", "but", "she", "loves", "burgers."],
+                errorIndex: 1,
+                wrongWord: "don't",
+                correctWord: "doesn't",
+                fullCorrect: "She doesn't like pizza, but she loves burgers.",
+                hint: "Обрати внимание на подлежащее «She» и вспомогательный глагол в Present Simple.",
+                explanation: "С he / she / it в отрицании Present Simple всегда используется <strong>doesn't</strong>, а не don't!"
+            },
+            {
+                id: 2,
+                words: ["My", "brother", "can", "plays", "the", "guitar", "very", "well."],
+                errorIndex: 3,
+                wrongWord: "plays",
+                correctWord: "play",
+                fullCorrect: "My brother can play the guitar very well.",
+                hint: "Посмотри на глагол сразу после модального слова «can».",
+                explanation: "После <strong>can</strong> глагол всегда идет в начальной форме без -s: <strong>can play</strong>!"
+            },
+            {
+                id: 3,
+                words: ["There", "is", "three", "books", "and", "a", "ruler", "on", "the", "desk."],
+                errorIndex: 1,
+                wrongWord: "is",
+                correctWord: "are",
+                fullCorrect: "There are three books and a ruler on the desk.",
+                hint: "Сколько книг на парте? Посмотри на форму глагола «to be».",
+                explanation: "Перед множественным числом (<strong>three books</strong>) используем <strong>There are</strong>, а не There is!"
+            },
+            {
+                id: 4,
+                words: ["Yesterday", "we", "didn't", "went", "to", "the", "cinema."],
+                errorIndex: 3,
+                wrongWord: "went",
+                correctWord: "go",
+                fullCorrect: "Yesterday we didn't go to the cinema.",
+                hint: "В отрицании в Past Simple уже есть «didn't» — какая форма глагола нужна дальше?",
+                explanation: "После <strong>didn't</strong> глагол возвращается в первую (начальную) форму: <strong>didn't go</strong>!"
+            },
+            {
+                id: 5,
+                words: ["This", "bag", "is", "more cheap", "than", "my", "old", "one."],
+                errorIndex: 3,
+                wrongWord: "more cheap",
+                correctWord: "cheaper",
+                fullCorrect: "This bag is cheaper than my old one.",
+                hint: "«Cheap» — это короткое прилагательное (один слог). Как образуется сравнительная степень?",
+                explanation: "К коротким прилагательным (как <strong>cheap</strong>) добавляем суффикс <strong>-er</strong>: <strong>cheaper</strong>, а не more cheap!"
+            },
+            {
+                id: 6,
+                words: ["He", "isn't", "sleeping", "at moment;", "he", "is", "playing."],
+                errorIndex: 3,
+                wrongWord: "at moment;",
+                correctWord: "at the moment",
+                fullCorrect: "He isn't sleeping at the moment; he is playing.",
+                hint: "В популярном чанке «в данный момент» потерялся маленький, но очень важный артикль!",
+                explanation: "Правильный устойчивый чанк — <strong>at the moment</strong> (обязательно с артиклем <strong>the</strong>)!"
+            }
+        ];
+
+        // 3. Данные для "Мини-квест"
+        const questData = [
+            {
+                step: 1,
+                emoji: "🌧️",
+                location: "Выход из дома",
+                situation: "Ты выходишь на улицу, небо серое и падают первые капли дождя. Как ты прокомментируешь это по-английски?",
+                dialogue: "",
+                options: [
+                    { key: "A", text: "Looks like it's going to rain.", isCorrect: true, feedback: "В точку! «Looks like...» — идеальный чанк для прогноза по тому, что видишь вокруг." },
+                    { key: "B", text: "No worries, it's a bit like.", isCorrect: false, feedback: "Почти смешно, но звучит как «не парься, это немного похоже» — не в тему!" },
+                    { key: "C", text: "What do you fancy rain?", isCorrect: false, feedback: "После «What do you fancy» обычно спрашивают о планах или еде, а не предлагают дождь!" }
+                ]
+            },
+            {
+                step: 2,
+                emoji: "🚇",
+                location: "Остановка транспорта",
+                situation: "Друг пишет тебе сообщение в чат. Как лучше ответить, если время в пути зависит от пробок?",
+                dialogue: "“Do you want to go by tram or by underground?”",
+                options: [
+                    { key: "A", text: "Count me in on the way.", isCorrect: false, feedback: "Выглядит как микс из двух разных чанков — друг точно запутается!" },
+                    { key: "B", text: "It depends on the traffic.", isCorrect: true, feedback: "Отличный выбор! Коротко, естественно и точно про городские пробки." },
+                    { key: "C", text: "Hold on a second the bus.", isCorrect: false, feedback: "Автобус не может подождать секунду в такой грамматической конструкции 😄" }
+                ]
+            },
+            {
+                step: 3,
+                emoji: "🏛️",
+                location: "По дороге в центр",
+                situation: "Друг спрашивает, открыт ли сегодня новый интерактивный музей. Ты точно не знаешь. Что напишешь?",
+                dialogue: "",
+                options: [
+                    { key: "A", text: "I'm not sure, to be honest.", isCorrect: true, feedback: "Супер! «Честно говоря, не уверен(а)» — звучит прямо как носитель языка." },
+                    { key: "B", text: "You've got a point.", isCorrect: false, feedback: "Это значит «В твоих словах есть смысл», но вопроса с мнением еще не было!" },
+                    { key: "C", text: "To cut a long story short.", isCorrect: false, feedback: "Это начало длинного вывода «Короче говоря...», но историю ты еще не рассказал!" }
+                ]
+            },
+            {
+                step: 4,
+                emoji: "🍕",
+                location: "Возле пиццерии",
+                situation: "Вы отлично погуляли! Друг предлагает перекусить. Как согласиться с энтузиазмом?",
+                dialogue: "“How about pizza after the walk?”",
+                options: [
+                    { key: "A", text: "It's a bit like pizza.", isCorrect: false, feedback: "Странно называть саму пиццу «немного похожей на пиццу» 😅" },
+                    { key: "B", text: "Sounds good to me! Count me in.", isCorrect: true, feedback: "Бинго! Два крутых чанка в одном ответе — пицца точно заслужена!" },
+                    { key: "C", text: "She doesn't pizza at the moment.", isCorrect: false, feedback: "Тут и глагол потерялся, и речь вообще не о «ней»!" }
+                ]
+            }
+        ];
+
+        // ============================================================
+        // СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+        // ============================================================
+        const state = {
+            activeTab: 'builder',
+            streak: 0,
+            // Собери фразу
+            builderIndex: 0,
+            builderSolved: new Set(),
+            builderCurrentAnswer: [],
+            builderCurrentBank: [],
+            // Детектив багов
+            detectiveIndex: 0,
+            detectiveSolved: new Set(),
+            detectiveSelectedWordIdx: null,
+            // Мини-квест
+            questIndex: 0,
+            questScore: 0,
+            questAnswered: new Set(),
+            questFinished: false
+        };
+
+        // ============================================================
+        // УТИЛИТЫ
+        // ============================================================
+        function shuffle(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-text').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2400);
+        }
+
+        function fireConfetti() {
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 90,
+                    spread: 70,
+                    origin: { y: 0.65 }
+                });
+            }
+        }
+
+        function updateGlobalStats() {
+            const b = state.builderSolved.size;
+            const d = state.detectiveSolved.size;
+            const q = state.questScore;
+            const total = b + d + q;
+            const max = builderData.length + detectiveData.length + questData.length;
+            const pct = Math.round((total / max) * 100);
+
+            document.getElementById('total-score').textContent = total;
+            document.getElementById('max-score').textContent = max;
+            document.getElementById('streak-count').textContent = state.streak;
+            document.getElementById('progress-percent').textContent = `${pct}%`;
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+
+            document.getElementById('badge-builder').textContent = `${b}/${builderData.length}`;
+            document.getElementById('badge-detective').textContent = `${d}/${detectiveData.length}`;
+            document.getElementById('badge-quest').textContent = `${q}/${questData.length}`;
+        }
+
+        function normalizeText(str) {
+            return str
+                .toLowerCase()
+                .replace(/[.,!?;:]/g, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        // ============================================================
+        // ПЕРЕКЛЮЧЕНИЕ ТЕМЫ И ВКЛАДОК
+        // ============================================================
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+        });
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const target = btn.dataset.tab;
+                state.activeTab = target;
+
+                document.querySelectorAll('.tab-btn').forEach(b => {
+                    const isActive = b.dataset.tab === target;
+                    b.className = isActive
+                        ? 'tab-btn flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm'
+                        : 'tab-btn flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 py-2.5 px-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200';
+                });
+
+                document.querySelectorAll('.tab-panel').forEach(panel => {
+                    panel.classList.add('hidden');
+                });
+                const activePanel = document.getElementById(`panel-${target}`);
+                activePanel.classList.remove('hidden');
+                lucide.createIcons();
+            });
+        });
+
+        // ============================================================
+        // РЕЖИМ 1: СОБЕРИ ФРАЗУ (Drag-and-Drop + Click)
+        // ============================================================
+        let draggedToken = null;
+
+        function initBuilderSentence(idx) {
+            state.builderIndex = idx;
+            const item = builderData[idx];
+            const isSolved = state.builderSolved.has(idx);
+
+            document.getElementById('builder-step-label').textContent = `Фраза ${idx + 1} из ${builderData.length}`;
+            document.getElementById('builder-ru-prompt').textContent = item.ru;
+
+            if (isSolved) {
+                state.builderCurrentAnswer = item.tokens.map((t, i) => ({ id: `${idx}-${i}`, text: t }));
+                state.builderCurrentBank = [];
+            } else {
+                const tokenObjs = item.tokens.map((t, i) => ({ id: `${idx}-${i}`, text: t }));
+                state.builderCurrentAnswer = [];
+                state.builderCurrentBank = shuffle(tokenObjs);
+            }
+
+            const fb = document.getElementById('builder-feedback');
+            fb.classList.add('hidden');
+            document.getElementById('builder-next-btn').classList.toggle('hidden', !isSolved || idx === builderData.length - 1);
+            document.getElementById('builder-check-btn').disabled = isSolved;
+            document.getElementById('builder-check-btn').classList.toggle('opacity-50', isSolved);
+
+            renderBuilderDots();
+            renderBuilderZones();
+        }
+
+        function renderBuilderDots() {
+            const dots = document.getElementById('builder-dots');
+            dots.innerHTML = '';
+            builderData.forEach((_, i) => {
+                const btn = document.createElement('button');
+                const solved = state.builderSolved.has(i);
+                const active = i === state.builderIndex;
+                btn.className = `w-8 h-8 rounded-xl text-xs font-bold shrink-0 transition-all border ${
+                    active
+                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm scale-105'
+                        : solved
+                            ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
+                }`;
+                btn.textContent = solved ? '✓' : (i + 1);
+                btn.addEventListener('click', () => initBuilderSentence(i));
+                dots.appendChild(btn);
+            });
+        }
+
+        function createTileElement(tokenObj, source) {
+            const el = document.createElement('button');
+            el.type = 'button';
+            el.draggable = true;
+            el.dataset.id = tokenObj.id;
+            el.dataset.source = source;
+            el.textContent = tokenObj.text;
+
+            const isSolved = state.builderSolved.has(state.builderIndex);
+            el.className = `word-tile px-3.5 py-2 rounded-xl text-sm sm:text-base font-bold border shadow-sm cursor-grab active:cursor-grabbing ${
+                isSolved && source === 'answer'
+                    ? 'bg-emerald-50 dark:bg-emerald-900/40 border-emerald-400 dark:border-emerald-600 text-emerald-800 dark:text-emerald-200'
+                    : source === 'answer'
+                        ? 'bg-indigo-50 dark:bg-indigo-900/50 border-indigo-300 dark:border-indigo-700 text-indigo-800 dark:text-indigo-200'
+                        : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-indigo-400'
+            }`;
+
+            // Клик — быстрое перемещение между банком и ответом
+            el.addEventListener('click', () => {
+                if (state.builderSolved.has(state.builderIndex)) return;
+                if (source === 'bank') {
+                    state.builderCurrentBank = state.builderCurrentBank.filter(t => t.id !== tokenObj.id);
+                    state.builderCurrentAnswer.push(tokenObj);
+                } else {
+                    state.builderCurrentAnswer = state.builderCurrentAnswer.filter(t => t.id !== tokenObj.id);
+                    state.builderCurrentBank.push(tokenObj);
+                }
+                renderBuilderZones();
+            });
+
+            // Drag-and-Drop
+            el.addEventListener('dragstart', (e) => {
+                if (state.builderSolved.has(state.builderIndex)) {
+                    e.preventDefault();
+                    return;
+                }
+                draggedToken = { tokenObj, source };
+                el.classList.add('dragging');
+                e.dataTransfer.effectAllowed = 'move';
+            });
+            el.addEventListener('dragend', () => {
+                el.classList.remove('dragging');
+                document.getElementById('builder-answer-zone').classList.remove('drop-zone-active');
+                document.getElementById('builder-word-bank').classList.remove('drop-zone-active');
+            });
+
+            return el;
+        }
+
+        function renderBuilderZones() {
+            const ansZone = document.getElementById('builder-answer-zone');
+            const bankZone = document.getElementById('builder-word-bank');
+
+            ansZone.innerHTML = '';
+            bankZone.innerHTML = '';
+
+            if (state.builderCurrentAnswer.length === 0) {
+                const ph = document.createElement('span');
+                ph.className = 'text-xs sm:text-sm text-slate-400 italic select-none';
+                ph.textContent = 'Нажми на слова ниже или перетащи их сюда...';
+                ansZone.appendChild(ph);
+            } else {
+                state.builderCurrentAnswer.forEach(t => ansZone.appendChild(createTileElement(t, 'answer')));
+            }
+
+            state.builderCurrentBank.forEach(t => bankZone.appendChild(createTileElement(t, 'bank')));
+        }
+
+        // Настройка зон перетаскивания
+        ['builder-answer-zone', 'builder-word-bank'].forEach(zoneId => {
+            const zone = document.getElementById(zoneId);
+            const targetName = zoneId === 'builder-answer-zone' ? 'answer' : 'bank';
+
+            zone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                zone.classList.add('drop-zone-active');
+            });
+            zone.addEventListener('dragleave', () => {
+                zone.classList.remove('drop-zone-active');
+            });
+            zone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                zone.classList.remove('drop-zone-active');
+                if (!draggedToken) return;
+
+                const { tokenObj, source } = draggedToken;
+                if (source !== targetName) {
+                    if (targetName === 'answer') {
+                        state.builderCurrentBank = state.builderCurrentBank.filter(t => t.id !== tokenObj.id);
+                        state.builderCurrentAnswer.push(tokenObj);
+                    } else {
+                        state.builderCurrentAnswer = state.builderCurrentAnswer.filter(t => t.id !== tokenObj.id);
+                        state.builderCurrentBank.push(tokenObj);
+                    }
+                    renderBuilderZones();
+                }
+                draggedToken = null;
+            });
+        });
+
+        document.getElementById('builder-check-btn').addEventListener('click', () => {
+            const item = builderData[state.builderIndex];
+            const userStr = state.builderCurrentAnswer.map(t => t.text).join(' ');
+            const fb = document.getElementById('builder-feedback');
+            fb.classList.remove('hidden', 'animate-shake');
+
+            if (state.builderCurrentAnswer.length === 0) {
+                fb.className = 'rounded-2xl p-4 mb-5 text-sm font-medium border bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300';
+                fb.textContent = 'Сначала перетащи или нажми на слова, чтобы собрать предложение.';
+                return;
+            }
+
+            if (userStr === item.correct) {
+                state.builderSolved.add(state.builderIndex);
+                state.streak += 1;
+                fb.className = 'rounded-2xl p-4 mb-5 text-sm font-medium border bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200';
+                fb.innerHTML = `🎉 <strong>Отлично!</strong> Правильно: <span class="font-bold underline decoration-emerald-400">${item.displayCorrect}</span>`;
+                document.getElementById('builder-check-btn').disabled = true;
+                document.getElementById('builder-check-btn').classList.add('opacity-50');
+                if (state.builderIndex < builderData.length - 1) {
+                    document.getElementById('builder-next-btn').classList.remove('hidden');
+                }
+                renderBuilderDots();
+                renderBuilderZones();
+                updateGlobalStats();
+
+                if (state.builderSolved.size === builderData.length) {
+                    fireConfetti();
+                    showToast('Все фразы собраны! Отличная работа!');
+                } else {
+                    showToast('+1 очко! Так держать!');
+                }
+            } else {
+                state.streak = 0;
+                updateGlobalStats();
+                fb.className = 'rounded-2xl p-4 mb-5 text-sm font-medium border bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-700 text-rose-800 dark:text-rose-200 animate-shake';
+                fb.innerHTML = `❌ <strong>Не совсем так.</strong> Проверь порядок слов и знаки препинания (запятые/точки). Попробуй еще раз!`;
+            }
+        });
+
+        document.getElementById('builder-reset-btn').addEventListener('click', () => {
+            if (state.builderSolved.has(state.builderIndex)) return;
+            const item = builderData[state.builderIndex];
+            state.builderCurrentAnswer = [];
+            state.builderCurrentBank = shuffle(item.tokens.map((t, i) => ({ id: `${state.builderIndex}-${i}`, text: t })));
+            document.getElementById('builder-feedback').classList.add('hidden');
+            renderBuilderZones();
+        });
+
+        document.getElementById('builder-hint-btn').addEventListener('click', () => {
+            const item = builderData[state.builderIndex];
+            const fb = document.getElementById('builder-feedback');
+            fb.className = 'rounded-2xl p-4 mb-5 text-sm font-medium border bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300';
+            fb.innerHTML = `💡 <strong>Подсказка:</strong> ${item.hint}`;
+            fb.classList.remove('hidden');
+        });
+
+        document.getElementById('builder-next-btn').addEventListener('click', () => {
+            if (state.builderIndex < builderData.length - 1) {
+                initBuilderSentence(state.builderIndex + 1);
+            }
+        });
+
+        // ============================================================
+        // РЕЖИМ 2: ДЕТЕКТИВ БАГОВ
+        // ============================================================
+        function initDetectiveCase(idx) {
+            state.detectiveIndex = idx;
+            state.detectiveSelectedWordIdx = null;
+            const item = detectiveData[idx];
+            const isSolved = state.detectiveSolved.has(idx);
+
+            document.getElementById('detective-step-label').textContent = `Кейс ${idx + 1} из ${detectiveData.length}`;
+            document.getElementById('detective-selected-info').classList.add('hidden');
+            const input = document.getElementById('detective-input');
+            input.value = isSolved ? item.fullCorrect : '';
+            input.disabled = isSolved;
+
+            document.getElementById('detective-check-btn').disabled = isSolved;
+            document.getElementById('detective-check-btn').classList.toggle('opacity-50', isSolved);
+            document.getElementById('detective-next-btn').classList.toggle('hidden', !isSolved || idx === detectiveData.length - 1);
+
+            const fb = document.getElementById('detective-feedback');
+            if (isSolved) {
+                fb.className = 'rounded-2xl p-4 mb-5 text-sm font-medium border bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200';
+                fb.innerHTML = `✅ <strong>Баг исправлен!</strong> ${item.explanation}`;
+                fb.classList.remove('hidden');
+            } else {
+                fb.classList.add('hidden');
+            }
+
+            renderDetectiveDots();
+            renderDetectiveWords();
+        }
+
+        function renderDetectiveDots() {
+            const dots = document.getElementById('detective-dots');
+            dots.innerHTML = '';
+            detectiveData.forEach((_, i) => {
+                const btn = document.createElement('button');
+                const solved = state.detectiveSolved.has(i);
+                const active = i === state.detectiveIndex;
+                btn.className = `w-8 h-8 rounded-xl text-xs font-bold shrink-0 transition-all border ${
+                    active
+                        ? 'bg-rose-500 text-white border-rose-500 shadow-sm scale-105'
+                        : solved
+                            ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
+                }`;
+                btn.textContent = solved ? '✓' : (i + 1);
+                btn.addEventListener('click', () => initDetectiveCase(i));
+                dots.appendChild(btn);
+            });
+        }
+
+        function renderDetectiveWords() {
+            const container = document.getElementById('detective-sentence-words');
+            container.innerHTML = '';
+            const item = detectiveData[state.detectiveIndex];
+            const isSolved = state.detectiveSolved.has(state.detectiveIndex);
+
+            item.words.forEach((word, wIdx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const isError = wIdx === item.errorIndex;
+                const isSelected = wIdx === state.detectiveSelectedWordIdx;
+
+                if (isSolved && isError) {
+                    btn.textContent = item.correctWord + (word.endsWith(';') ? ';' : '');
+                    btn.className = 'px-2.5 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 border border-emerald-400';
+                } else {
+                    btn.textContent = word;
+                    btn.className = `px-2 py-1 rounded-lg border transition-all ${
+                        isSelected
+                            ? 'bg-rose-100 dark:bg-rose-900/60 border-rose-400 text-rose-800 dark:text-rose-200 shadow-sm'
+                            : 'bg-white dark:bg-slate-900 border-transparent hover:border-indigo-300 dark:hover:border-indigo-700 hover:bg-indigo-50/60 dark:hover:bg-indigo-950/40'
+                    }`;
+                }
+
+                btn.addEventListener('click', () => {
+                    if (isSolved) return;
+                    state.detectiveSelectedWordIdx = wIdx;
+                    document.getElementById('detective-selected-info').classList.remove('hidden');
+                    document.getElementById('detective-selected-word').textContent = word;
+                    const inp = document.getElementById('detective-input');
+                    inp.value = '';
+                    inp.placeholder = `Чем заменить «${word}»?`;
+                    inp.focus();
+                    renderDetectiveWords();
+                });
+
+                container.appendChild(btn);
+            });
+        }
+
+        function checkDetectiveAnswer() {
+            const item = detectiveData[state.detectiveIndex];
+            const rawVal = document.getElementById('detective-input').value.trim();
+            const fb = document.getElementById('detective-feedback');
+            fb.classList.remove('hidden', 'animate-shake');
+
+            if (!rawVal) {
+                fb.className = 'rounded-2xl p-4 mb-5 text-sm font-medium border bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300';
+                fb.textContent = 'Нажми на ошибочное слово и впиши исправление (или напиши предложение целиком).';
+                return;
+            }
+
+            const normInput = normalizeText(rawVal);
+            const normWord = normalizeText(item.correctWord);
+            const normFull = normalizeText(item.fullCorrect);
+
+            const isCorrectWordMatch = (normInput === normWord) && (state.detectiveSelectedWordIdx === null || state.detectiveSelectedWordIdx === item.errorIndex);
+            const isFullSentenceMatch = normInput === normFull;
+
+            if (isCorrectWordMatch || isFullSentenceMatch) {
+                state.detectiveSolved.add(state.detectiveIndex);
+                state.streak += 1;
+                fb.className = 'rounded-2xl p-4 mb-5 text-sm font-medium border bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200';
+                fb.innerHTML = `🎉 <strong>Точно! Баг пойман!</strong> ${item.explanation}`;
+                document.getElementById('detective-input').value = item.fullCorrect;
+                document.getElementById('detective-input').disabled = true;
+                document.getElementById('detective-check-btn').disabled = true;
+                document.getElementById('detective-check-btn').classList.add('opacity-50');
+                if (state.detectiveIndex < detectiveData.length - 1) {
+                    document.getElementById('detective-next-btn').classList.remove('hidden');
+                }
+                renderDetectiveDots();
+                renderDetectiveWords();
+                updateGlobalStats();
+
+                if (state.detectiveSolved.size === detectiveData.length) {
+                    fireConfetti();
+                    showToast('Все баги исправлены! Ты настоящий детектив!');
+                } else {
+                    showToast('+1 очко за внимательность!');
+                }
+            } else {
+                state.streak = 0;
+                updateGlobalStats();
+                fb.className = 'rounded-2xl p-4 mb-5 text-sm font-medium border bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-700 text-rose-800 dark:text-rose-200 animate-shake';
+                if (state.detectiveSelectedWordIdx !== null && state.detectiveSelectedWordIdx !== item.errorIndex) {
+                    fb.innerHTML = `🔍 <strong>Холодно!</strong> Слово «${item.words[state.detectiveSelectedWordIdx]}» написано правильно. Поищи ошибку в другом месте!`;
+                } else {
+                    fb.innerHTML = `❌ <strong>Пока не сходится.</strong> Попробуй еще раз или нажми «Подсказка».`;
+                }
+            }
+        }
+
+        document.getElementById('detective-check-btn').addEventListener('click', checkDetectiveAnswer);
+        document.getElementById('detective-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') checkDetectiveAnswer();
+        });
+
+        document.getElementById('detective-hint-btn').addEventListener('click', () => {
+            const item = detectiveData[state.detectiveIndex];
+            const fb = document.getElementById('detective-feedback');
+            fb.className = 'rounded-2xl p-4 mb-5 text-sm font-medium border bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300';
+            fb.innerHTML = `💡 <strong>Подсказка:</strong> ${item.hint}`;
+            fb.classList.remove('hidden');
+        });
+
+        document.getElementById('detective-show-btn').addEventListener('click', () => {
+            const item = detectiveData[state.detectiveIndex];
+            const fb = document.getElementById('detective-feedback');
+            fb.className = 'rounded-2xl p-4 mb-5 text-sm font-medium border bg-indigo-50 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800 text-indigo-800 dark:text-indigo-200';
+            fb.innerHTML = `👀 <strong>Правильный ответ:</strong> <span class="font-bold">${item.fullCorrect}</span><br><span class="text-xs opacity-90">${item.explanation}</span>`;
+            fb.classList.remove('hidden');
+        });
+
+        document.getElementById('detective-next-btn').addEventListener('click', () => {
+            if (state.detectiveIndex < detectiveData.length - 1) {
+                initDetectiveCase(state.detectiveIndex + 1);
+            }
+        });
+
+        // ============================================================
+        // РЕЖИМ 3: МИНИ-КВЕСТ
+        // ============================================================
+        function renderQuestStep() {
+            const gameView = document.getElementById('quest-game-view');
+            const sumView = document.getElementById('quest-summary-view');
+
+            if (state.questFinished) {
+                gameView.classList.add('hidden');
+                sumView.classList.remove('hidden');
+                document.getElementById('quest-final-score').textContent = `${state.questScore} / ${questData.length}`;
+                const msg = state.questScore === questData.length
+                    ? 'Идеальное прохождение! Ты звучишь как настоящий носитель английского!'
+                    : state.questScore >= 2
+                        ? 'Отличная прогулка! Ты уверенно владеешь разговорными чанками.'
+                        : 'Хорошая разминка! Попробуй еще раз, чтобы выбить все 4 из 4.';
+                document.getElementById('quest-summary-text').textContent = msg;
+                if (state.questScore === questData.length) fireConfetti();
+                return;
+            }
+
+            gameView.classList.remove('hidden');
+            sumView.classList.add('hidden');
+
+            const item = questData[state.questIndex];
+            document.getElementById('quest-step-label').textContent = `Шаг ${item.step} из ${questData.length}`;
+            document.getElementById('quest-emoji').textContent = item.emoji;
+            document.getElementById('quest-location').textContent = item.location;
+            document.getElementById('quest-situation').textContent = item.situation;
+
+            const dlg = document.getElementById('quest-dialogue');
+            if (item.dialogue) {
+                dlg.textContent = item.dialogue;
+                dlg.classList.remove('hidden');
+            } else {
+                dlg.classList.add('hidden');
+            }
+
+            const opts = document.getElementById('quest-options');
+            opts.innerHTML = '';
+            document.getElementById('quest-feedback').classList.add('hidden');
+            document.getElementById('quest-next-btn').classList.add('hidden');
+
+            item.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 hover:border-indigo-400 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30 transition-all flex items-center gap-3.5 group';
+                btn.innerHTML = `
+                    <span class="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center font-extrabold text-sm text-indigo-600 dark:text-indigo-400 shrink-0 group-hover:bg-indigo-600 group-hover:text-white group-hover:border-indigo-600 transition-colors">${opt.key}</span>
+                    <span class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">${opt.text}</span>
+                `;
+                btn.addEventListener('click', () => handleQuestChoice(opt, btn));
+                opts.appendChild(btn);
+            });
+        }
+
+        function handleQuestChoice(opt, clickedBtn) {
+            if (state.questAnswered.has(state.questIndex)) return;
+            state.questAnswered.add(state.questIndex);
+
+            const fb = document.getElementById('quest-feedback');
+            const allBtns = document.getElementById('quest-options').querySelectorAll('button');
+            allBtns.forEach(b => b.disabled = true);
+
+            if (opt.isCorrect) {
+                state.questScore += 1;
+                state.streak += 1;
+                clickedBtn.className = 'w-full text-left p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 flex items-center gap-3.5';
+                fb.className = 'rounded-2xl p-4 mb-5 text-sm font-medium border bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200';
+                fb.innerHTML = `✅ ${opt.feedback}`;
+                showToast('+1 очко в квесте!');
+            } else {
+                state.streak = 0;
+                clickedBtn.className = 'w-full text-left p-4 rounded-2xl border-2 border-rose-500 bg-rose-50 dark:bg-rose-950/50 flex items-center gap-3.5';
+                fb.className = 'rounded-2xl p-4 mb-5 text-sm font-medium border bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-700 text-rose-800 dark:text-rose-200';
+                fb.innerHTML = `😅 ${opt.feedback}`;
+            }
+
+            fb.classList.remove('hidden');
+            const nextBtn = document.getElementById('quest-next-btn');
+            nextBtn.innerHTML = state.questIndex < questData.length - 1
+                ? 'Дальше <i data-lucide="arrow-right" class="w-4 h-4"></i>'
+                : 'Посмотреть итог <i data-lucide="flag" class="w-4 h-4"></i>';
+            nextBtn.classList.remove('hidden');
+            lucide.createIcons();
+            updateGlobalStats();
+        }
+
+        document.getElementById('quest-next-btn').addEventListener('click', () => {
+            if (state.questIndex < questData.length - 1) {
+                state.questIndex += 1;
+            } else {
+                state.questFinished = true;
+            }
+            renderQuestStep();
+        });
+
+        document.getElementById('quest-restart-btn').addEventListener('click', () => {
+            state.questIndex = 0;
+            state.questScore = 0;
+            state.questAnswered.clear();
+            state.questFinished = false;
+            updateGlobalStats();
+            renderQuestStep();
+        });
+
+        // ============================================================
+        // ПОЛНЫЙ СБРОС ПРОГРЕССА
+        // ============================================================
+        document.getElementById('reset-all-btn').addEventListener('click', () => {
+            state.streak = 0;
+            state.builderSolved.clear();
+            state.detectiveSolved.clear();
+            state.questIndex = 0;
+            state.questScore = 0;
+            state.questAnswered.clear();
+            state.questFinished = false;
+            initBuilderSentence(0);
+            initDetectiveCase(0);
+            renderQuestStep();
+            updateGlobalStats();
+            showToast('Весь прогресс сброшен!');
+        });
+
+        // Инициализация при загрузке
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            initBuilderSentence(0);
+            initDetectiveCase(0);
+            renderQuestStep();
+            updateGlobalStats();
+        });
+    </script>
+</body>
+</html>
