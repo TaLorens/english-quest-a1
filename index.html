@@ -129,7 +129,6 @@
   </div>
 
   <script>
-    // Вставьте сюда URL вашего веб-приложения Google Apps Script (заканчивается на /exec)
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbznmTgc6VEJNCKrHsYyC2R0pJ6AWkuZJkBApDME_hy5GEHS43CVEr3BWSBR-nEJC6dsqg/exec";
 
     const buildTasks = [
@@ -138,6 +137,22 @@
       { hint: "Подожди секунду, я ищу ключи.", words: ["Hold", "on", "a", "second,", "I'm", "looking", "for", "my", "keys."], answer: "Hold on a second, I'm looking for my keys." },
       { hint: "Это зависит от погоды.", words: ["It", "depends", "on", "the", "weather."], answer: "It depends on the weather." }
     ];
+function shuffleIndices(length, answerWords) {
+  const indices = Array.from({ length }, (_, i) => i);
+  for (let attempt = 0; attempt < 10; attempt++) {
+    for (let i = indices.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [indices[i], indices[j]] = [indices[j], indices[i]];
+    }
+    const candidate = indices.map((i) => answerWords[i]).join(" ");
+    if (length <= 1 || candidate !== answerWords.join(" ")) break;
+  }
+  return indices;
+}
+
+const buildPools = buildTasks.map((task) =>
+  shuffleIndices(task.words.length, task.words)
+);
 
     const bugTasks = [
       {
