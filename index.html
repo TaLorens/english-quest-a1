@@ -301,7 +301,9 @@ const buildPools = buildTasks.map((task) =>
 
     function renderBuild(app) {
       const item = buildTasks[buildIdx];
-      const available = item.words.map((w, i) => ({ w, i })).filter((x) => !pickedOrder.includes(x.i));
+      const available = buildPools[buildIdx]
+  .filter((i) => !pickedOrder.includes(i))
+  .map((i) => ({ w: item.words[i], i }));
       const chosen = pickedOrder.map((i) => ({ w: item.words[i], i }));
 
       app.innerHTML = `
